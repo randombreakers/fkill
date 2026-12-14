@@ -5,6 +5,7 @@ import {execa} from 'execa';
 import {portToPid} from 'pid-port';
 import {processExistsMultiple, filterExistingProcesses} from 'process-exists';
 import psList from 'ps-list';
+import {killProcessTree} from './process-tree.js';
 
 // If we check too soon, we're unlikely to see process killed so we essentially wait 3*ALIVE_CHECK_MIN_INTERVAL before the second check while producing unnecessary load.
 // Primitive tests show that for a process which just dies on kill on a system without much load, we can usually see the process die in 5 ms.
@@ -243,6 +244,16 @@ const killWithLimits = async (input, options) => {
 				await kill(ps.pid, options);
 			}
 		}));
+		return;
+	}
+
+	// On POSIX, honour `tree` (which defaults to true) for PID inputs by
+	// killing the whole process tree. Windows handles trees natively
+	// through `taskkill`. Name-based inputs keep the historical
+	// `pkill`/`killall` behaviour, and negative PIDs (process groups)
+	// already target more than one process, so both use the legacy path.
+	if (process.platform !== 'win32' && typeof input === 'number' && input > 0 && options.tree !== false) {
+		await killProcessTree(input, {force: options.force});
 		return;
 	}
 

@@ -69,7 +69,7 @@ Force kill processes that did not exit within the given number of milliseconds.
 Type: `boolean`\
 Default: `true`
 
-Kill all child processes along with the parent process. *(Windows only)*
+Kill all child processes along with the parent process. On Windows the tree is killed with `taskkill`. On macOS and Linux, the descendants of a PID input are collected from the system process table and killed deepest-first; the calling process and its ancestors are never killed. Process-group inputs (negative PIDs) and name-based inputs are unaffected.
 
 ##### ignoreCase
 
